@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NOCTURNE — Rain City 2099</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{ --bg:#04050a; --ink:#e9edf7; --cyan:#22d3ee; --pink:#ff3d9a; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{ background:var(--bg); color:var(--ink); font-family:'Inter',system-ui,sans-serif; overflow:hidden; -webkit-font-smoothing:antialiased; user-select:none; -webkit-user-select:none; }
+  #webgl{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;touch-action:none}
+  .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%, transparent 34%, rgba(4,5,10,.55) 78%, rgba(4,5,10,.96) 100%);}
+  .grain{position:fixed;inset:-100%;z-index:2;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grainShift 9s steps(6) infinite;}
+  @keyframes grainShift{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-2%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+  .hud-top{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:20px clamp(18px,4vw,48px);pointer-events:none;}
+  .hud-top > *{pointer-events:auto}
+  .hud-right{display:flex;align-items:center;gap:14px}
+  .logo{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;letter-spacing:.28em;text-transform:uppercase;color:var(--ink);text-shadow:0 0 20px rgba(34,211,238,.35);}
+  .logo span{color:var(--cyan);text-shadow:0 0 16px rgba(34,211,238,.95)}
+  .version{font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;color:#5a6080}
+  .audio-btn{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,200,120,.28);background:rgba(255,180,90,.06);color:#ffdba0;font-size:16px;display:grid;place-items:center;cursor:pointer;transition:all .3s cubic-bezier(.16,1,.3,1);}
+  .audio-btn:hover{border-color:rgba(255,220,150,.7);background:rgba(255,190,110,.16);box-shadow:0 0 22px rgba(255,180,90,.4);}
+  .audio-btn.on{color:#fff;border-color:rgba(255,220,150,.7);background:rgba(255,190,110,.16);box-shadow:0 0 22px rgba(255,180,90,.4);}
+  .hud-bottom{position:fixed;bottom:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:20px clamp(18px,4vw,48px);pointer-events:none;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#5a6080;}
+  .hud-bottom > *{pointer-events:auto}
+  .sector{color:#6f7aa0}
+  .sector span{color:var(--pink);text-shadow:0 0 12px rgba(255,61,154,.7);margin-right:8px}
+  .hint{display:flex;align-items:center;gap:8px;color:#4e5570}
+  .hint kbd{display:inline-block;padding:3px 7px;border-radius:4px;border:1px solid rgba(120,150,220,.22);background:rgba(100,140,220,.06);font-family:'Space Grotesk',sans-serif;font-size:9.5px;font-weight:600;letter-spacing:.06em;color:#8fa0c8;}
+  .fw-btn-container{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);z-index:100;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+  .fw-btn{padding:14px 30px;border-radius:999px;border:none;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:all .35s cubic-bezier(.16,1,.3,1);display:flex;align-items:center;gap:10px;white-space:nowrap;}
+  .fw-btn.launch{color:#1a0e00;background:linear-gradient(100deg,#ffe0a0,#ffb347 45%,#ff7fb5);box-shadow:0 0 30px rgba(255,190,110,.5),0 0 80px rgba(255,120,160,.25);}
+  .fw-btn.launch:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 0 50px rgba(255,200,120,.75),0 0 130px rgba(255,120,160,.4);}
+  .fw-btn.launch:disabled{opacity:.45;cursor:not-allowed}
+  .fw-btn.stop{color:#fff;background:linear-gradient(100deg,#ff5555,#ff2d88);box-shadow:0 0 30px rgba(255,80,80,.5),0 0 80px rgba(255,40,80,.2);}
+  .fw-btn.stop:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 0 50px rgba(255,100,100,.75),0 0 130px rgba(255,40,80,.35);}
+  .fw-btn.stop:disabled{opacity:.35;cursor:not-allowed;background:linear-gradient(100deg,#555,#444);box-shadow:none;}
+  @media (max-width:640px){.logo{font-size:13px;letter-spacing:.24em}.version{display:none}.audio-btn{width:34px;height:34px;font-size:14px}.hud-bottom{font-size:9.5px;letter-spacing:.2em}.hint{display:none}.fw-btn{font-size:11px;padding:11px 20px}.fw-btn-container{bottom:60px;gap:8px}}
+</style>
+</head>
+<body>
+
+<canvas id="webgl"></canvas>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<header class="hud-top">
+  <div class="logo">Nocturne<span>.</span></div>
+  <div class="hud-right">
+    <div class="version">Rain City · 2099</div>
+    <button class="audio-btn" id="audioBtn" title="Toggle ambient sound"><span id="audioIcon">🔇</span></button>
+  </div>
+</header>
+
+<footer class="hud-bottom">
+  <div class="sector"><span>●</span>Sector 7 · Live</div>
+  <div class="hint"><kbd>DRAG</kbd> look around <kbd>SCROLL</kbd> zoom</div>
+</footer>
+
+<div class="fw-btn-container">
+  <button class="fw-btn launch" id="fwBtn">🎆 Start Fireworks</button>
+  <button class="fw-btn stop"   id="stopBtn" disabled>■ Stop</button>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ============================================================
+   CONFIG
+============================================================ */
+const IS_MOBILE = window.innerWidth < 820;
+const MAX_DPR   = IS_MOBILE ? 1.5 : 2;
+const RT_SCALE  = IS_MOBILE ? 0.5 : 0.7;
+
+const BUILDING_INNER          = 7;
+const BUILDING_SLOTS          = 18;
+const BUILDING_STEP           = 22;
+const BUILDING_RECYCLE_BUFFER = 60;
+
+const CAMERA_SPEED = 14;
+const FOG_COLOR    = 0x0a0c18;
+const FOG_DENSITY  = 0.009;
+
+const CAR_LIGHT_COUNT = IS_MOBILE ? 10 : 22;
+const STAR_COUNT      = IS_MOBILE ? 1200 : 2500;
+
+const SHOW_2027_INTERVAL = 10.0;
+const SHOW_2027_VISIBLE  = 5.0;
+
+const BURST_INTERVAL_MIN = 0.30;
+const BURST_INTERVAL_MAX = 0.60;
+
+const MAX_PARTICLES   = 15000;
+const PARTICLES_2027  = 5000;
+const BURST_MIN       = 400;
+const BURST_MAX       = 700;
+
+/* ---- Ground plane dimensions (HUGE so it never ends) ---- */
+const GROUND_WIDTH  = 240;
+const GROUND_LENGTH = 200000;   /* 200k units → ~4 hours of driving at 14u/s */
+
+/* ============================================================
+   RENDERER / SCENE / CAMERA
+============================================================ */
+const canvas   = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping         = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.setClearColor(FOG_COLOR, 1);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(FOG_COLOR);
+scene.fog = new THREE.FogExp2(FOG_COLOR, FOG_DENSITY);
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 900);
+camera.position.set(0, 1.6, 30);
+camera.rotation.order = 'YXZ';
+
+/* ============================================================
+   REFLECTION
+============================================================ */
+const reflectionRT = new THREE.WebGLRenderTarget(
+  Math.floor(window.innerWidth * RT_SCALE),
+  Math.floor(window.innerHeight * RT_SCALE),
+  { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.HalfFloatType }
+);
+reflectionRT.texture.colorSpace = THREE.SRGBColorSpace;
+
+const mirrorCamera = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
+const _forward = new THREE.Vector3(), _up = new THREE.Vector3(), _target = new THREE.Vector3();
+
+function updateMirrorCamera() {
+  mirrorCamera.position.copy(camera.position);
+  mirrorCamera.position.y = -mirrorCamera.position.y;
+  camera.getWorldDirection(_forward);
+  _forward.y = -_forward.y;
+  _up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  _up.y = -_up.y;
+  _target.copy(mirrorCamera.position).add(_forward);
+  mirrorCamera.up.copy(_up);
+  mirrorCamera.lookAt(_target);
+  mirrorCamera.fov = camera.fov; mirrorCamera.aspect = camera.aspect;
+  mirrorCamera.near = camera.near; mirrorCamera.far = camera.far;
+  mirrorCamera.updateProjectionMatrix();
+  mirrorCamera.updateMatrixWorld();
+}
+
+/* ============================================================
+   ENVIRONMENT
+============================================================ */
+function createEnvironment() {
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x06070e);
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const addLight = (color, x, y, z, size) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
+    m.position.set(x, y, z); m.scale.setScalar(size); envScene.add(m);
+  };
+  addLight(0xff3d9a,  8,  4,  6, 5); addLight(0x22d3ee, -9,  5,  4, 5);
+  addLight(0xa78bfa,  6,  2, -8, 5); addLight(0xffb347, -7, -4, -6, 4);
+  addLight(0x9fc6ff,  0, 12,  0, 6); addLight(0xff6b9a,  0, -6,  8, 4);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const tex = pmrem.fromScene(envScene, 0.05).texture;
+  pmrem.dispose();
+  return tex;
+}
+scene.environment = createEnvironment();
+
+/* ============================================================
+   LIGHTS
+============================================================ */
+scene.add(new THREE.AmbientLight(0x2a3a6f, 0.65));
+const moon = new THREE.DirectionalLight(0x9fb8e8, 1.0);
+moon.position.set(-6, 20, 5); scene.add(moon);
+
+[
+  { color: 0xff3d9a, x:  5, y: 4, z:  20 },
+  { color: 0x22d3ee, x: -5, y: 4, z: -20 },
+  { color: 0xa78bfa, x:  5, y: 4, z: -60 },
+  { color: 0xffb347, x: -5, y: 4, z: -100 }
+].forEach(pl => {
+  const l = new THREE.PointLight(pl.color, 2.2, 30, 2);
+  l.position.set(pl.x, pl.y, pl.z); scene.add(l);
+});
+
+/* ============================================================
+   SHARED MATERIALS
+============================================================ */
+const matBuildingBase = new THREE.MeshStandardMaterial({ color: 0x161c28, metalness: 0.45, roughness: 0.68, envMapIntensity: 0.9 });
+const matBuildingMid  = new THREE.MeshStandardMaterial({ color: 0x0e131c, metalness: 0.5,  roughness: 0.78, envMapIntensity: 0.7 });
+const matBuildingDark = new THREE.MeshStandardMaterial({ color: 0x080a11, metalness: 0.5,  roughness: 0.88, envMapIntensity: 0.45 });
+
+const NEON_PALETTE = ['#ff2d88','#22d3ee','#a78bfa','#ffb347','#39ff88','#ff6b3d','#6b8aff','#ff3d5a'];
+const SIGN_TEXTS   = ['NEON','CYBER','2099','DREAM','SYNTH','FUTURE','HOTEL','BAR','24H','OPEN','NOIR','PULSE','NOVA','ZERO','ECHO','VOID','AURA','LUX'];
+
+const GEO_PLANE = new THREE.PlaneGeometry(1, 1);
+const GEO_BOX   = new THREE.BoxGeometry(1, 1, 1);
+
+function makeVerticalSignTexture(text, color) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+  const ctx = c.getContext('2d'); ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.shadowColor = color; ctx.shadowBlur = 20; ctx.strokeRect(12, 12, 104, 488);
+  ctx.shadowBlur = 14; const chars = text.split(''); const charH = 440 / chars.length; const fontSize = Math.min(80, charH * 0.85);
+  ctx.font = 'bold ' + fontSize + 'px "Space Grotesk", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff';
+  chars.forEach((ch, i) => ctx.fillText(ch, 64, 36 + charH * (i + 0.5)));
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return tex;
+}
+function makeHorizontalSignTexture(text, color) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d'); ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.shadowColor = color; ctx.shadowBlur = 20; ctx.strokeRect(12, 12, 488, 104);
+  ctx.fillStyle = '#ffffff'; ctx.shadowColor = color; ctx.shadowBlur = 14; ctx.font = 'bold 68px "Space Grotesk", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 256, 64);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return tex;
+}
+
+/* ---- NEON 2027 billboard texture (vivid dual-color neon) ---- */
+function make2027BillboardTexture(primary, secondary) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 320;
+  const ctx = c.getContext('2d');
+
+  /* outer glow border (secondary) */
+  ctx.strokeStyle = secondary;
+  ctx.lineWidth = 16;
+  ctx.shadowColor = secondary;
+  ctx.shadowBlur = 40;
+  ctx.strokeRect(16, 16, 992, 288);
+
+  /* inner border (primary) */
+  ctx.strokeStyle = primary;
+  ctx.lineWidth = 8;
+  ctx.shadowColor = primary;
+  ctx.shadowBlur = 30;
+  ctx.strokeRect(44, 44, 936, 232);
+
+  /* white text with primary glow */
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = primary;
+  ctx.shadowBlur = 36;
+  ctx.font = 'bold 190px "Space Grotesk", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('2027', 512, 170);
+
+  /* inner secondary accent line */
+  ctx.strokeStyle = secondary;
+  ctx.lineWidth = 3;
+  ctx.shadowColor = secondary;
+  ctx.shadowBlur = 16;
+  ctx.strokeRect(60, 60, 904, 200);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/* ---- 6 neon color pairs ---- */
+const BILLBOARD_PAIRS = [
+  ['#ff2d88', '#22d3ee'],  // hot pink + cyan
+  ['#22d3ee', '#ff2d88'],  // cyan + hot pink
+  ['#a78bfa', '#39ff88'],  // violet + neon green
+  ['#39ff88', '#a78bfa'],  // neon green + violet
+  ['#ffb347', '#ff2d88'],  // amber + hot pink
+  ['#ff3d5a', '#22d3ee']   // hot red + cyan
+];
+
+const billboardMaterials = BILLBOARD_PAIRS.map(([primary, secondary]) =>
+  new THREE.MeshBasicMaterial({
+    map: make2027BillboardTexture(primary, secondary),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  })
+);
+
+const billboardGlowMaterials = BILLBOARD_PAIRS.map(([primary]) =>
+  new THREE.MeshBasicMaterial({
+    color: primary,
+    transparent: true,
+    opacity: 0.18,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  })
+);
+
+const signPool = [];
+for (let i = 0; i < 40; i++) {
+  const vertical = i < 20; const text = SIGN_TEXTS[(i * 7) % SIGN_TEXTS.length]; const color = NEON_PALETTE[(i * 5) % NEON_PALETTE.length];
+  const tex = vertical ? makeVerticalSignTexture(text, color) : makeHorizontalSignTexture(text, color);
+  signPool.push({
+    material: new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0.85 }),
+    vertical
+  });
+}
+
+const glowPool = new Map(); NEON_PALETTE.forEach(col => { glowPool.set(col, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); });
+const stripPool = new Map(); NEON_PALETTE.forEach(col => { stripPool.set(col, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })); });
+const bandPool = [
+  new THREE.MeshBasicMaterial({ color: 0xffd08a, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false }),
+  new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false })
+];
+
+/* ============================================================
+   GROUND SHADER
+============================================================ */
+const groundVert = /* glsl */` varying vec3 vWorldPos; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vWorldPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`;
+const groundFrag = /* glsl */`
+precision highp float;
+uniform sampler2D uReflectionTex; uniform mat4 uMirrorViewProjection; uniform float uTime; uniform vec3 uCameraPos; uniform vec3 uFogColor; uniform float uFogDensity;
+varying vec3 vWorldPos;
+float hash21(vec2 p){ p = fract(p * vec2(234.34,435.345)); p += dot(p,p+34.23); return fract(p.x*p.y); }
+float noise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); vec2 u = f*f*(3.0-2.0*f); return mix(mix(hash21(i+vec2(0.0,0.0)),hash21(i+vec2(1.0,0.0)),u.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),u.x),u.y); }
+void main(){
+vec2 worldXZ = vWorldPos.xz;
+float w1 = noise(worldXZ*0.09); float w2 = noise(worldXZ*0.25+vec2(37.0,91.0))*0.6; float w3 = noise(worldXZ*0.65+vec2(11.0,47.0))*0.3;
+float wet = w1*0.65 + w2*0.25 + w3*0.10; wet = smoothstep(0.32,0.78,wet);
+float grain1 = hash21(floor(worldXZ*30.0)); float grain2 = hash21(floor(worldXZ*8.0)); float grain = (grain1*0.6+grain2*0.4)*0.04;
+float r1 = noise(worldXZ*2.8+uTime*0.6)-0.5; float r2 = noise(worldXZ*4.5-uTime*0.8)-0.5; vec2 ripple = vec2(r1,r2)*0.018*wet;
+vec2 grid = worldXZ*2.8; vec2 cell = floor(grid); vec2 frac = fract(grid)-0.5; float cellRand = hash21(cell);
+float splashTime = fract(uTime*2.2+cellRand*17.0); float dist = length(frac); float ringRad = splashTime*0.42;
+float ring = smoothstep(0.08,0.0,abs(dist-ringRad)); ring *= smoothstep(0.95,0.55,splashTime); float splash = ring*0.85;
+vec4 clipPos = uMirrorViewProjection * vec4(vWorldPos,1.0); vec2 reflUV = clipPos.xy/clipPos.w*0.5+0.5; reflUV += ripple; reflUV = clamp(reflUV,0.01,0.99);
+float blurR = 0.004*(1.0-wet*0.9); vec3 reflSharp = texture2D(uReflectionTex,reflUV).rgb;
+vec3 reflBlur = (texture2D(uReflectionTex,reflUV+vec2(blurR,0.0)).rgb + texture2D(uReflectionTex,reflUV+vec2(0.0,blurR)).rgb + texture2D(uReflectionTex,reflUV-vec2(blurR,blurR)).rgb + reflSharp)*0.25;
+vec3 refl = mix(reflBlur,reflSharp,wet);
+vec3 asphalt = vec3(0.015,0.018,0.028)+grain; asphalt *= 0.85+0.15*noise(worldXZ*0.15);
+float reflStrength = 0.03+wet*0.87; vec3 color = asphalt*(1.0-reflStrength)+refl*reflStrength;
+vec3 viewDir = normalize(uCameraPos-vWorldPos); float fresnel = pow(1.0-clamp(viewDir.y,0.0,1.0),4.5); color += refl*fresnel*0.35*(0.4+0.6*wet);
+color += vec3(0.65,0.88,1.0)*splash*(0.4+0.6*wet); color += vec3(0.015,0.025,0.04)*(0.4+0.6*wet);
+float edgeDist = abs(worldXZ.x); float edgeGlow = smoothstep(4.5,6.0,edgeDist)*smoothstep(7.5,6.0,edgeDist); color += vec3(0.12,0.35,0.65)*edgeGlow*0.08;
+float d = length(vWorldPos-uCameraPos); float fogF = 1.0-exp(-uFogDensity*uFogDensity*d*d); color = mix(color,uFogColor,clamp(fogF,0.0,1.0));
+gl_FragColor = vec4(color,1.0);
+}`;
+
+const groundMat = new THREE.ShaderMaterial({ vertexShader: groundVert, fragmentShader: groundFrag, uniforms: { uReflectionTex:{value:reflectionRT.texture}, uMirrorViewProjection:{value:new THREE.Matrix4()}, uTime:{value:0}, uCameraPos:{value:new THREE.Vector3()}, uFogColor:{value:new THREE.Color(FOG_COLOR)}, uFogDensity:{value:FOG_DENSITY} } });
+
+/* ---- HUGE ground plane (200,000 units long — never ends) ---- */
+const groundGeo = new THREE.PlaneGeometry(GROUND_WIDTH, GROUND_LENGTH, 1, 1);
+groundGeo.rotateX(-Math.PI / 2);
+const ground = new THREE.Mesh(groundGeo, groundMat);
+scene.add(ground);
+
+/* ============================================================
+   BUILDINGS
+============================================================ */
+const buildingGroup = new THREE.Group(); scene.add(buildingGroup);
+
+function pickRandomSign() {
+  const entry = signPool[(Math.random() * signPool.length) | 0]; const vertical = entry.vertical;
+  const w = vertical ? 1.4 + Math.random() * 0.7 : 3.4 + Math.random() * 2.0;
+  const h = vertical ? w * 3.4 + Math.random() * 1.4 : w * 0.28;
+  const sign = new THREE.Mesh(GEO_PLANE, entry.material); sign.scale.set(w, h, 1);
+  const glowColor = NEON_PALETTE[(Math.random() * NEON_PALETTE.length) | 0];
+  const glow = new THREE.Mesh(GEO_PLANE, glowPool.get(glowColor)); glow.scale.set(w * 1.2, h * 1.2, 1);
+  return { sign, glow, w, h, vertical };
+}
+
+/* ---- TRUE random billboard placement (~42% chance per building) ---- */
+function shouldHaveBillboard() {
+  return Math.random() < 0.42;
+}
+
+function add2027StreetBillboard(group, side, facadeX) {
+  const colorIdx = Math.floor(Math.random() * billboardMaterials.length);
+  const mat     = billboardMaterials[colorIdx];
+  const glowMat = billboardGlowMaterials[colorIdx];
+
+  const billboardY = 9;
+  const signX = facadeX - side * 3;
+  const beamCenterX = facadeX - side * 1.5;
+  const beamLen = 3;
+
+  const beam = new THREE.Mesh(GEO_BOX, matBuildingDark);
+  beam.scale.set(beamLen, 0.15, 0.15);
+  beam.position.set(beamCenterX, billboardY + 1.15, 0);
+  group.add(beam);
+
+  for (let c = -1; c <= 1; c += 2) {
+    const cable = new THREE.Mesh(GEO_BOX, matBuildingDark);
+    cable.scale.set(0.06, 0.5, 0.06);
+    cable.position.set(signX + c * 1.7, billboardY + 0.92, 0);
+    group.add(cable);
+  }
+
+  const signW = 5.0, signH = 1.56;
+  const sign = new THREE.Mesh(GEO_PLANE, mat);
+  sign.scale.set(signW, signH, 1);
+  sign.position.set(signX, billboardY, 0.10);
+  sign.renderOrder = 9;
+  group.add(sign);
+
+  const glow = new THREE.Mesh(GEO_PLANE, glowMat);
+  glow.scale.set(signW * 1.35, signH * 1.6, 1);
+  glow.position.set(signX, billboardY, 0);
+  glow.renderOrder = 8;
+  group.add(glow);
+}
+
+function createBuilding(side, zPos) {
+  const group = new THREE.Group(); group.position.z = zPos;
+  const width = 8 + Math.random() * 4; const depth = 8 + Math.random() * 6; const height = 12 + Math.random() * 28;
+  const centerX = side * (BUILDING_INNER + width * 0.5 + Math.random() * 4); const facadeX = centerX - side * (width * 0.5);
+  const mat = Math.random() < 0.25 ? matBuildingDark : Math.random() < 0.55 ? matBuildingMid : matBuildingBase;
+  const body = new THREE.Mesh(GEO_BOX, mat); body.position.set(centerX, height / 2, 0); body.scale.set(width, height, depth); group.add(body);
+  const ledge = new THREE.Mesh(GEO_BOX, matBuildingDark); ledge.position.set(centerX, height + 0.15, 0); ledge.scale.set(width + 0.4, 0.3, depth + 0.4); group.add(ledge);
+  if (Math.random() < 0.72) {
+    const color = NEON_PALETTE[(Math.random() * NEON_PALETTE.length) | 0]; const stripH = height * (0.35 + Math.random() * 0.4);
+    const strip = new THREE.Mesh(GEO_BOX, stripPool.get(color)); strip.scale.set(0.08, stripH, 0.08);
+    strip.position.set(facadeX - side * 0.12, stripH / 2 + 2 + Math.random() * 2, (Math.random() - 0.5) * depth * 0.6); group.add(strip);
+  }
+  const signCount = Math.random() < 0.45 ? 2 : 1;
+  for (let s = 0; s < signCount; s++) {
+    const { sign, glow, w, h, vertical } = pickRandomSign();
+    const yBase = vertical ? 3 + Math.random() * Math.max(1, height - h - 4) : Math.min(height - 2, 6 + Math.random() * Math.max(1, height - 8));
+    const yPos = yBase + h / 2; const zOff = (Math.random() - 0.5) * depth * 0.75;
+    sign.rotation.y = -side * Math.PI / 2; glow.rotation.y = -side * Math.PI / 2;
+    sign.position.set(facadeX - side * 0.10, yPos, zOff); glow.position.set(facadeX - side * 0.05, yPos, zOff);
+    sign.renderOrder = 6; glow.renderOrder = 5; group.add(glow); group.add(sign);
+  }
+  const bandCount = Math.floor(height / 3);
+  for (let b = 0; b < bandCount; b++) {
+    if (Math.random() < 0.55) continue;
+    const bandMat = bandPool[(Math.random() * bandPool.length) | 0]; const bandY = 2 + b * 3; const bandW = width * (0.55 + Math.random() * 0.35);
+    const band = new THREE.Mesh(GEO_PLANE, bandMat); band.scale.set(bandW, 0.35, 1);
+    band.rotation.y = -side * Math.PI / 2; band.position.set(facadeX - side * 0.06, bandY, (Math.random() - 0.5) * depth * 0.6); group.add(band);
+  }
+  if (shouldHaveBillboard()) add2027StreetBillboard(group, side, facadeX);
+  group.userData = { side, baseZ: zPos };
+  return group;
+}
+
+const buildings = [];
+for (const side of [-1, 1]) { for (let i = 0; i < BUILDING_SLOTS; i++) { const zPos = -i * BUILDING_STEP + 40; const b = createBuilding(side, zPos); buildingGroup.add(b); buildings.push(b); } }
+
+function recycleBuildings(camZ) {
+  const candidates = []; for (let i = 0; i < buildings.length; i++) if (buildings[i].userData.baseZ > camZ + BUILDING_RECYCLE_BUFFER) candidates.push(i);
+  if (candidates.length === 0) return;
+  let minZ = Infinity; for (let i = 0; i < buildings.length; i++) { const z = buildings[i].userData.baseZ; if (z < minZ) minZ = z; }
+  for (const i of candidates) { const old = buildings[i]; const side = old.userData.side; minZ -= BUILDING_STEP; buildingGroup.remove(old); const newB = createBuilding(side, minZ); buildingGroup.add(newB); buildings[i] = newB; }
+}
+
+/* ============================================================
+   CAR LIGHTS
+============================================================ */
+const carLights = []; const coreGeo = new THREE.SphereGeometry(0.32, 12, 12); const haloGeo = new THREE.SphereGeometry(1.15, 12, 12);
+for (let i = 0; i < CAR_LIGHT_COUNT; i++) {
+  const isTail = Math.random() < 0.5; const color = isTail ? 0xff2a2a : 0xfff2cc; const lane = isTail ? 2.5 : -2.5; const dir = isTail ? -1 : 1;
+  const speed = isTail ? (16 + Math.random() * 10) : (10 + Math.random() * 16);
+  const group = new THREE.Group();
+  const coreMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const coreL = new THREE.Mesh(coreGeo, coreMat); coreL.position.x = -0.4; const coreR = new THREE.Mesh(coreGeo, coreMat); coreR.position.x = 0.4; group.add(coreL); group.add(coreR);
+  const haloMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false });
+  const halo = new THREE.Mesh(haloGeo, haloMat); group.add(halo);
+  const startZ = isTail ? 0 - Math.random() * 30 : -200 - Math.random() * 200;
+  group.position.set(lane, 0.72, startZ); scene.add(group);
+  carLights.push({ group, dir, speed, lane, isTail });
+}
+
+/* ============================================================
+   STARS
+============================================================ */
+function createStars() {
+  const geo = new THREE.BufferGeometry(); const positions = new Float32Array(STAR_COUNT * 3); const sizes = new Float32Array(STAR_COUNT); const phases = new Float32Array(STAR_COUNT); const speeds = new Float32Array(STAR_COUNT);
+  for (let i = 0; i < STAR_COUNT; i++) { const theta = Math.random() * Math.PI * 2; const phi = Math.acos(Math.random() * 0.95); const r = 400 + Math.random() * 200; positions[i*3] = r * Math.sin(phi) * Math.cos(theta); positions[i*3+1] = r * Math.cos(phi); positions[i*3+2] = r * Math.sin(phi) * Math.sin(theta); sizes[i] = 0.7 + Math.random() * 2.8; phases[i] = Math.random() * Math.PI * 2; speeds[i] = 0.4 + Math.random() * 2.2; }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1)); geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1)); geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+  const mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uPixelRatio: { value: renderer.getPixelRatio() } }, vertexShader: /* glsl */` attribute float aSize; attribute float aPhase; attribute float aSpeed; uniform float uTime; uniform float uPixelRatio; varying float vTwinkle; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv; float twinkle = 0.35 + 0.65*(0.5+0.5*sin(uTime*aSpeed+aPhase)); vTwinkle = twinkle; gl_PointSize = aSize * uPixelRatio * (0.6+0.8*twinkle); } `, fragmentShader: /* glsl */` precision highp float; varying float vTwinkle; void main(){ vec2 uv = gl_PointCoord-0.5; float d = length(uv); if(d>0.5) discard; float alpha = smoothstep(0.5,0.0,d); alpha = pow(alpha,2.0); vec3 color = mix(vec3(0.72,0.85,1.0),vec3(1.0,0.98,0.92),vTwinkle); gl_FragColor = vec4(color, alpha*(0.32+0.68*vTwinkle)); } `, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const points = new THREE.Points(geo, mat); points.frustumCulled = false; const group = new THREE.Group(); group.add(points); scene.add(group); return { group, mat };
+}
+const stars = createStars();
+
+/* ============================================================
+   FIREWORKS SYSTEM
+============================================================ */
+const fwState = {
+  particles: [],
+  maxParticles: MAX_PARTICLES,
+  geometry: null, material: null, points: null,
+  positions: null, colors: null, sizes: null, alphas: null,
+  phases: null, twinkles: null, twinkleSpeeds: null
+};
+
+const DIGIT_COLORS = [
+  { r: 1.0,  g: 0.80, b: 0.32 },
+  { r: 0.50, g: 0.82, b: 1.0  },
+  { r: 1.0,  g: 0.32, b: 0.52 },
+  { r: 0.78, g: 0.55, b: 0.95 }
+];
+
+const BURST_PALETTE = [
+  { r: 1.0,  g: 0.22, b: 0.14 },
+  { r: 1.0,  g: 0.55, b: 0.15 },
+  { r: 1.0,  g: 0.82, b: 0.30 },
+  { r: 0.45, g: 0.95, b: 0.42 },
+  { r: 0.38, g: 0.78, b: 1.0  },
+  { r: 0.72, g: 0.45, b: 1.0  },
+  { r: 1.0,  g: 0.38, b: 0.75 },
+  { r: 0.96, g: 0.96, b: 1.0  }
+];
+
+function initFireworks() {
+  fwState.geometry = new THREE.BufferGeometry();
+  fwState.positions = new Float32Array(fwState.maxParticles * 3);
+  fwState.colors    = new Float32Array(fwState.maxParticles * 3);
+  fwState.sizes     = new Float32Array(fwState.maxParticles);
+  fwState.alphas    = new Float32Array(fwState.maxParticles);
+  fwState.phases    = new Float32Array(fwState.maxParticles);
+  fwState.twinkles  = new Float32Array(fwState.maxParticles);
+  fwState.twinkleSpeeds = new Float32Array(fwState.maxParticles);
+
+  for (let i = 0; i < fwState.maxParticles; i++) {
+    fwState.positions[i * 3 + 1] = -1000;
+    fwState.alphas[i] = 0;
+  }
+
+  fwState.geometry.setAttribute('position',      new THREE.BufferAttribute(fwState.positions, 3));
+  fwState.geometry.setAttribute('aColor',        new THREE.BufferAttribute(fwState.colors, 3));
+  fwState.geometry.setAttribute('aSize',         new THREE.BufferAttribute(fwState.sizes, 1));
+  fwState.geometry.setAttribute('aAlpha',        new THREE.BufferAttribute(fwState.alphas, 1));
+  fwState.geometry.setAttribute('aPhase',        new THREE.BufferAttribute(fwState.phases, 1));
+  fwState.geometry.setAttribute('aTwinkle',      new THREE.BufferAttribute(fwState.twinkles, 1));
+  fwState.geometry.setAttribute('aTwinkleSpeed', new THREE.BufferAttribute(fwState.twinkleSpeeds, 1));
+
+  fwState.material = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uPixelRatio: { value: renderer.getPixelRatio() } },
+    vertexShader: /* glsl */`
+      attribute float aSize; attribute vec3 aColor; attribute float aAlpha;
+      attribute float aPhase; attribute float aTwinkle; attribute float aTwinkleSpeed;
+      varying vec3 vColor; varying float vAlpha; varying float vTwinkle;
+      uniform float uTime; uniform float uPixelRatio;
+      void main() {
+        vColor = aColor; vAlpha = aAlpha;
+        float t = 0.5 + 0.5 * sin(uTime * aTwinkleSpeed + aPhase);
+        vTwinkle = mix(1.0, 0.08 + 0.92 * t, aTwinkle);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(aSize * uPixelRatio * 480.0 / max(-mv.z, 6.0), 1.0, 64.0);
+      }`,
+    fragmentShader: /* glsl */`
+      precision highp float;
+      varying vec3 vColor; varying float vAlpha; varying float vTwinkle;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float d = length(uv);
+        if (d > 0.5) discard;
+        float a = smoothstep(0.5, 0.0, d);
+        a = pow(a, 1.4);
+        float bright = 1.0 + 1.25 * a;
+        gl_FragColor = vec4(vColor * bright, a * vAlpha * vTwinkle);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+
+  fwState.points = new THREE.Points(fwState.geometry, fwState.material);
+  fwState.points.frustumCulled = false;
+  fwState.points.visible = false;
+  fwState.geometry.setDrawRange(0, 0);
+  scene.add(fwState.points);
+}
+
+function addFWParticle(p) { if (fwState.particles.length >= fwState.maxParticles) return; fwState.particles.push(p); }
+
+let cached2027Points = null;
+function create2027Points() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const ctx = c.getContext('2d');
+  ctx.fillStyle = 'white'; ctx.font = 'bold 210px "Space Grotesk", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('2027', c.width / 2, c.height / 2);
+  const imageData = ctx.getImageData(0, 0, c.width, c.height); const data = imageData.data; const points = [];
+  for (let y = 0; y < c.height; y += 3) for (let x = 0; x < c.width; x += 3) { const idx = (y * c.width + x) * 4; if (data[idx + 3] > 128) points.push({ x: (x / c.width) - 0.5, y: 0.5 - (y / c.height) }); }
+  return points;
+}
+
+function spawn2027Firework() {
+  if (!cached2027Points) cached2027Points = create2027Points();
+  const shuffled = [...cached2027Points].sort(() => Math.random() - 0.5);
+  const targetCount = Math.min(shuffled.length, PARTICLES_2027);
+  const worldWidth = 104, worldHeight = 26;
+  const centerX = 0, centerY = 58, centerZ = camZ - 65;
+
+  for (let i = 0; i < targetCount; i++) {
+    const pt = shuffled[i];
+    const targetX = centerX + pt.x * worldWidth;
+    const targetY = centerY + pt.y * worldHeight;
+    const targetZ = centerZ;
+    const digitFloat = (pt.x + 0.5) * 4;
+    const digitIndex = Math.max(0, Math.min(3, Math.floor(digitFloat)));
+    const color = DIGIT_COLORS[digitIndex];
+    const digitCenterX = centerX + (digitIndex - 1.5) * (worldWidth / 4);
+    const startX = digitCenterX + (Math.random() - 0.5) * 1.6;
+    const startY = centerY + (Math.random() - 0.5) * 1.6;
+    const startZ = centerZ + (Math.random() - 0.5) * 1.0;
+
+    addFWParticle({
+      type: 'shape', t: 0, maxLife: SHOW_2027_VISIBLE,
+      startX, startY, startZ, targetX, targetY, targetZ,
+      x: startX, y: startY, z: startZ, color,
+      size: 1.5 + Math.random() * 0.9, seed: Math.random(),
+      phase: Math.random() * 6.28, twinkle: 0, twinkleSpeed: 0,
+      rapidFade: false, rapidFadeT: 0
+    });
+  }
+}
+
+function spawnShapedBurst(shape, centerX, centerY, centerZ, color, count) {
+  const speedBase = 29 + Math.random() * 22;
+  for (let i = 0; i < count; i++) {
+    const isGlitter = Math.random() < 0.32;
+    let theta, phi;
+    if (shape === 'ring') { theta = (i / count) * Math.PI * 2; phi = Math.PI / 2 + (Math.random() - 0.5) * 0.14; }
+    else if (shape === 'star') { const angle = (i / count) * Math.PI * 2; const lobe = Math.abs(Math.sin(angle * 2.5)); const r = 0.3 + 0.7 * lobe; theta = angle; phi = Math.acos(1 - 2 * r); }
+    else if (shape === 'heart') { const t = (i / count) * Math.PI * 2; const hx = 16 * Math.pow(Math.sin(t), 3); const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); const len = Math.sqrt(hx * hx + hy * hy) || 1; theta = Math.atan2(hy, hx); phi = Math.acos(1 - 2 * Math.abs(hy / len)); }
+    else if (shape === 'spiral') { const t = (i / count) * Math.PI * 4; theta = t; phi = Math.PI / 2 + Math.sin(t * 2) * 0.45; }
+    else { theta = Math.random() * Math.PI * 2; phi = Math.acos(2 * Math.random() - 1); }
+
+    let speed = speedBase * (0.75 + Math.random() * 0.5);
+    let size, maxLife, twinkle, twinkleSpeed;
+    if (isGlitter) { speed *= 1.35; size = 0.7 + Math.random() * 0.7; maxLife = 1.2 + Math.random() * 0.9; twinkle = 1.0; twinkleSpeed = 22 + Math.random() * 14; }
+    else { size = 2.2 + Math.random() * 1.4; maxLife = 2.0 + Math.random() * 1.8; twinkle = Math.random() < 0.25 ? 0.4 : 0.0; twinkleSpeed = 10 + Math.random() * 8; }
+
+    const vx = Math.sin(phi) * Math.cos(theta) * speed;
+    const vy = Math.cos(phi) * speed * 0.9;
+    const vz = Math.sin(phi) * Math.sin(theta) * speed * 0.22;
+    const cv = 0.85 + Math.random() * 0.3;
+    const col = { r: color.r * cv, g: color.g * cv, b: color.b * cv };
+
+    addFWParticle({
+      type: 'burst', t: 0, maxLife,
+      x: centerX, y: centerY, z: centerZ,
+      vx, vy, vz, color: col, size, seed: Math.random(),
+      phase: Math.random() * 6.28, twinkle, twinkleSpeed,
+      rapidFade: false, rapidFadeT: 0
+    });
+  }
+}
+
+const SHAPES = ['star', 'ring', 'heart', 'sphere', 'spiral'];
+
+function spawnRandomShapedBurst() {
+  let centerX, centerY;
+  if (Math.random() < 0.55) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    centerX = side * (46 + Math.random() * 28);
+    centerY = 45 + Math.random() * 40;
+  } else {
+    centerX = (Math.random() - 0.5) * 70;
+    const above = Math.random() < 0.5;
+    centerY = above ? (76 + Math.random() * 14) : (22 + Math.random() * 20);
+  }
+  const centerZ = camZ - 50 - Math.random() * 40;
+  const color = BURST_PALETTE[(Math.random() * BURST_PALETTE.length) | 0];
+  const shape = SHAPES[(Math.random() * SHAPES.length) | 0];
+  const count = BURST_MIN + Math.floor(Math.random() * (BURST_MAX - BURST_MIN));
+  spawnShapedBurst(shape, centerX, centerY, centerZ, color, count);
+}
+
+function updateShapeParticle(p) {
+  const burstEnd = 0.14, fadeStart = 0.88;
+  if (p.t < burstEnd) {
+    const easeT = p.t / burstEnd; const eased = 1 - Math.pow(1 - easeT, 3);
+    p.x = p.startX + (p.targetX - p.startX) * eased;
+    p.y = p.startY + (p.targetY - p.startY) * eased;
+    p.z = p.startZ + (p.targetZ - p.startZ) * eased;
+  } else if (p.t < fadeStart) {
+    const phase = (p.t - burstEnd) * 25 + p.seed * 6.28;
+    p.x = p.targetX + Math.cos(phase) * 0.15; p.y = p.targetY + Math.sin(phase) * 0.18; p.z = p.targetZ;
+  } else { p.x = p.targetX; p.y = p.targetY; p.z = p.targetZ; }
+}
+
+function updateBurstParticle(p, dt) {
+  p.vy -= 6.5 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+  const drag = Math.pow(0.92, dt * 60); p.vx *= drag; p.vy *= drag; p.vz *= drag;
+}
+
+function updateFireworks(dt) {
+  const particles = fwState.particles;
+  if (particles.length === 0) { fwState.geometry.setDrawRange(0, 0); fwState.points.visible = false; return; }
+  fwState.points.visible = true;
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    if (p.rapidFade) { p.rapidFadeT += dt; if (p.rapidFadeT >= 0.8) { particles[i] = particles[particles.length - 1]; particles.pop(); continue; } continue; }
+    p.t += dt / p.maxLife; if (p.t >= 1) { particles[i] = particles[particles.length - 1]; particles.pop(); continue; }
+    if (p.type === 'shape') updateShapeParticle(p); else updateBurstParticle(p, dt);
+  }
+
+  const pos = fwState.positions, col = fwState.colors, siz = fwState.sizes, alp = fwState.alphas;
+  const pha = fwState.phases, twk = fwState.twinkles, tws = fwState.twinkleSpeeds;
+  const count = particles.length;
+
+  for (let i = 0; i < count; i++) {
+    const p = particles[i];
+    pos[i*3] = p.x; pos[i*3+1] = p.y; pos[i*3+2] = p.z;
+    col[i*3] = p.color.r; col[i*3+1] = p.color.g; col[i*3+2] = p.color.b;
+    siz[i] = p.size; pha[i] = p.phase; twk[i] = p.twinkle; tws[i] = p.twinkleSpeed;
+    let alpha;
+    if (p.rapidFade) alpha = Math.max(0, 1 - p.rapidFadeT / 0.8);
+    else if (p.type === 'shape') { if (p.t < 0.05) alpha = p.t / 0.05; else if (p.t > 0.88) alpha = 1 - (p.t - 0.88) / 0.12; else alpha = 1; }
+    else { if (p.t < 0.05) alpha = p.t / 0.05; else if (p.t > 0.72) alpha = 1 - (p.t - 0.72) / 0.28; else alpha = 1; }
+    alp[i] = alpha;
+  }
+
+  fwState.geometry.attributes.position.needsUpdate = true;
+  fwState.geometry.attributes.aColor.needsUpdate = true;
+  fwState.geometry.attributes.aSize.needsUpdate = true;
+  fwState.geometry.attributes.aAlpha.needsUpdate = true;
+  fwState.geometry.attributes.aPhase.needsUpdate = true;
+  fwState.geometry.attributes.aTwinkle.needsUpdate = true;
+  fwState.geometry.attributes.aTwinkleSpeed.needsUpdate = true;
+  fwState.geometry.setDrawRange(0, count);
+}
+
+initFireworks();
+
+/* ============================================================
+   AMBIENT AUDIO — rain + traffic
+============================================================ */
+let ambientCtx = null;
+let ambientMaster = null;
+let ambientStarted = false;
+let audioOn = false;
+
+const audioBtn  = document.getElementById('audioBtn');
+const audioIcon = document.getElementById('audioIcon');
+
+function initAmbientAudio() {
+  if (ambientCtx) return true;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    ambientCtx = new Ctx();
+    ambientMaster = ambientCtx.createGain();
+    ambientMaster.gain.value = 0;
+    ambientMaster.connect(ambientCtx.destination);
+    return true;
+  } catch (e) { return false; }
+}
+
+function updateAudioButton() {
+  if (audioOn) { audioIcon.textContent = '🔊'; audioBtn.classList.add('on'); }
+  else { audioIcon.textContent = '🔇'; audioBtn.classList.remove('on'); }
+}
+
+function startAmbient() {
+  if (!ambientCtx) initAmbientAudio();
+  if (!ambientCtx) return;
+  if (ambientCtx.state === 'suspended') { ambientCtx.resume().catch(() => {}); }
+  if (!ambientStarted) { ambientStarted = true; startRainLayer(); startTrafficLayer(); }
+  const now = ambientCtx.currentTime;
+  ambientMaster.gain.cancelScheduledValues(now);
+  ambientMaster.gain.setValueAtTime(ambientMaster.gain.value, now);
+  ambientMaster.gain.linearRampToValueAtTime(0.40, now + 2);
+}
+
+function stopAmbient() {
+  if (!ambientCtx) return;
+  const now = ambientCtx.currentTime;
+  ambientMaster.gain.cancelScheduledValues(now);
+  ambientMaster.gain.setValueAtTime(ambientMaster.gain.value, now);
+  ambientMaster.gain.linearRampToValueAtTime(0, now + 0.5);
+}
+
+function toggleAudio() {
+  if (!audioOn) { startAmbient(); audioOn = true; }
+  else { stopAmbient(); audioOn = false; }
+  updateAudioButton();
+}
+
+audioBtn.addEventListener('click', toggleAudio);
+
+let firstInteraction = false;
+document.addEventListener('pointerdown', (e) => {
+  if (firstInteraction) return;
+  firstInteraction = true;
+  if (e.target && e.target.closest && e.target.closest('#audioBtn')) return;
+  if (!audioOn) { startAmbient(); audioOn = true; updateAudioButton(); }
+});
+
+function startRainLayer() {
+  if (!ambientCtx) return;
+  const ctx = ambientCtx;
+  const bufSize = ctx.sampleRate * 4;
+  const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource(); src.buffer = buffer; src.loop = true;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1600; bp.Q.value = 0.7;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500;
+  const gain = ctx.createGain(); gain.gain.value = 0.15;
+  src.connect(bp); bp.connect(hp); hp.connect(gain); gain.connect(ambientMaster); src.start();
+  scheduleDroplet();
+}
+
+function scheduleDroplet() {
+  if (!ambientStarted) return;
+  const delay = 0.02 + Math.random() * 0.10;
+  setTimeout(() => {
+    if (ambientStarted && ambientCtx) { playDroplet(); scheduleDroplet(); }
+  }, delay * 1000);
+}
+
+function playDroplet() {
+  if (!ambientCtx) return;
+  const ctx = ambientCtx; const now = ctx.currentTime;
+  const dur = 0.025 + Math.random() * 0.035;
+  const bufSize = Math.floor(ctx.sampleRate * dur);
+  const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) { const t = i / ctx.sampleRate; data[i] = (Math.random() * 2 - 1) * Math.exp(-t * 85); }
+  const src = ctx.createBufferSource(); src.buffer = buffer;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500 + Math.random() * 3500;
+  const gain = ctx.createGain(); gain.gain.value = 0.05 + Math.random() * 0.09;
+  src.connect(hp); hp.connect(gain); gain.connect(ambientMaster); src.start(now);
+}
+
+function startTrafficLayer() {
+  if (!ambientCtx) return;
+  const ctx = ambientCtx;
+  const bufSize = ctx.sampleRate * 3;
+  const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let lastOut = 0;
+  for (let i = 0; i < bufSize; i++) { const white = Math.random() * 2 - 1; lastOut = (lastOut + 0.02 * white) / 1.02; data[i] = lastOut * 3.5; }
+  const src = ctx.createBufferSource(); src.buffer = buffer; src.loop = true;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 140;
+  const gain = ctx.createGain(); gain.gain.value = 0.20;
+  src.connect(lp); lp.connect(gain); gain.connect(ambientMaster); src.start();
+  scheduleCarPass();
+}
+
+function scheduleCarPass() {
+  if (!ambientStarted) return;
+  const delay = 3 + Math.random() * 6;
+  setTimeout(() => {
+    if (ambientStarted && ambientCtx) { playCarPass(); scheduleCarPass(); }
+  }, delay * 1000);
+}
+
+function playCarPass() {
+  if (!ambientCtx) return;
+  const ctx = ambientCtx; const now = ctx.currentTime;
+  const dur = 2.0 + Math.random() * 2.5;
+  const bufSize = Math.floor(ctx.sampleRate * dur);
+  const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let lastOut = 0;
+  for (let i = 0; i < bufSize; i++) { const white = Math.random() * 2 - 1; lastOut = (lastOut + 0.03 * white) / 1.03; data[i] = lastOut * 2.6; }
+  const src = ctx.createBufferSource(); src.buffer = buffer;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
+  const f0 = 200 + Math.random() * 150;
+  bp.frequency.setValueAtTime(f0 * 1.4, now);
+  bp.frequency.exponentialRampToValueAtTime(f0 * 0.6, now + dur);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(0.14, now + dur * 0.35);
+  gain.gain.linearRampToValueAtTime(0.10, now + dur * 0.6);
+  gain.gain.linearRampToValueAtTime(0, now + dur);
+  src.connect(bp); bp.connect(gain); gain.connect(ambientMaster);
+  src.start(now); src.stop(now + dur);
+}
+
+/* ============================================================
+   POST-PROCESSING
+============================================================ */
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR));
+composer.setSize(window.innerWidth, window.innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+
+const bloom = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  IS_MOBILE ? 0.28 : 0.34,
+  0.42,
+  0.30
+);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+/* ============================================================
+   CONTROLS
+============================================================ */
+let isDragging = false, lastX = 0, lastY = 0;
+let targetYaw = 0, targetPitch = 0, currentYaw = 0, currentPitch = 0, targetFov = 62;
+
+canvas.addEventListener('pointerdown', (e) => { isDragging = true; lastX = e.clientX; lastY = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} });
+canvas.addEventListener('pointermove', (e) => { if (!isDragging) return; const dx = e.clientX - lastX; const dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY; targetYaw -= dx * 0.0045; targetPitch -= dy * 0.0040; targetYaw = Math.max(-1.4, Math.min(1.4, targetYaw)); targetPitch = Math.max(-1.0, Math.min(0.95, targetPitch)); });
+canvas.addEventListener('pointerup', (e) => { isDragging = false; try { canvas.releasePointerCapture(e.pointerId); } catch (err) {} });
+canvas.addEventListener('pointercancel', () => { isDragging = false; });
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); targetFov += e.deltaY * 0.03; targetFov = Math.max(40, Math.min(85, targetFov)); }, { passive: false });
+
+/* ============================================================
+   RESIZE
+============================================================ */
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR)); renderer.setSize(w, h);
+  composer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR)); composer.setSize(w, h); bloom.setSize(w, h);
+  reflectionRT.setSize(Math.floor(w * RT_SCALE), Math.floor(h * RT_SCALE));
+  fwState.material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+  stars.mat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+}
+window.addEventListener('resize', onResize);
+
+/* ============================================================
+   SHOW STATE
+============================================================ */
+const fwBtn = document.getElementById('fwBtn');
+const stopBtn = document.getElementById('stopBtn');
+let showActive = false;
+let last2027SpawnTime = 0;
+let lastBurstSpawnTime = 0;
+
+function startShow() {
+  if (showActive) return;
+  showActive = true;
+  fwBtn.disabled = true; stopBtn.disabled = false;
+  targetYaw = 0; targetPitch = 0.71; cameraSpeedTarget = 0.95;
+  last2027SpawnTime = clock.elapsedTime - SHOW_2027_INTERVAL;
+  lastBurstSpawnTime = clock.elapsedTime - 1.0;
+  spawn2027Firework(); last2027SpawnTime = clock.elapsedTime;
+  for (let i = 0; i < 3; i++) { setTimeout(() => { if (showActive) spawnRandomShapedBurst(); }, i * 200); }
+  lastBurstSpawnTime = clock.elapsedTime;
+}
+
+function stopShow() {
+  if (!showActive) return;
+  showActive = false;
+  fwBtn.disabled = false; stopBtn.disabled = true;
+  for (const p of fwState.particles) { if (!p.rapidFade) { p.rapidFade = true; p.rapidFadeT = 0; } }
+  targetPitch = 0; targetYaw = 0; cameraSpeedTarget = 1.0;
+}
+
+fwBtn.addEventListener('click', startShow);
+stopBtn.addEventListener('click', stopShow);
+
+/* ============================================================
+   ANIMATE
+============================================================ */
+const clock = new THREE.Clock();
+let camZ = 30;
+let cameraSpeedMultiplier = 1.0;
+let cameraSpeedTarget = 1.0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  cameraSpeedMultiplier += (cameraSpeedTarget - cameraSpeedMultiplier) * Math.min(dt * 3, 1);
+  camZ -= CAMERA_SPEED * cameraSpeedMultiplier * dt;
+
+  currentYaw += (targetYaw - currentYaw) * Math.min(dt * 3, 1);
+  currentPitch += (targetPitch - currentPitch) * Math.min(dt * 3, 1);
+
+  const bob = Math.sin(t * 2.1) * 0.02 + Math.sin(t * 3.7) * 0.01;
+  camera.position.set(0, 1.6 + bob, camZ);
+  camera.rotation.y = currentYaw;
+  camera.rotation.x = currentPitch;
+
+  if (Math.abs(camera.fov - targetFov) > 0.05) {
+    camera.fov += (targetFov - camera.fov) * 0.10;
+    camera.updateProjectionMatrix();
+  }
+
+  recycleBuildings(camZ);
+
+  for (let i = 0; i < carLights.length; i++) {
+    const cl = carLights[i]; cl.group.position.z += cl.dir * cl.speed * dt;
+    if (cl.isTail) { if (cl.group.position.z < camZ - 250) { cl.group.position.z = camZ - 30 - Math.random() * 30; cl.group.position.x = cl.lane; } }
+    else { if (cl.group.position.z > camZ + 30) { cl.group.position.z = camZ - 250 - Math.random() * 150; cl.group.position.x = cl.lane; } }
+  }
+
+  if (showActive) {
+    if (t - lastBurstSpawnTime > BURST_INTERVAL_MIN + Math.random() * (BURST_INTERVAL_MAX - BURST_INTERVAL_MIN)) {
+      spawnRandomShapedBurst();
+      lastBurstSpawnTime = t;
+    }
+    if (t - last2027SpawnTime > SHOW_2027_INTERVAL) {
+      spawnFirework2027AndReset(t);
+    }
+  }
+
+  function spawnFirework2027AndReset(time) {
+    spawn2027Firework();
+    last2027SpawnTime = time;
+  }
+
+  if (showActive || fwState.particles.length > 0) {
+    fwState.material.uniforms.uTime.value = t;
+    updateFireworks(dt);
+  }
+
+  stars.group.position.z = camZ; stars.mat.uniforms.uTime.value = t;
+
+  updateMirrorCamera();
+  ground.visible = false;
+  renderer.setRenderTarget(reflectionRT); renderer.clear(); renderer.render(scene, mirrorCamera); renderer.setRenderTarget(null);
+  ground.visible = true;
+
+  groundMat.uniforms.uMirrorViewProjection.value.multiplyMatrices(mirrorCamera.projectionMatrix, mirrorCamera.matrixWorldInverse);
+  groundMat.uniforms.uTime.value = t;
+  groundMat.uniforms.uCameraPos.value.copy(camera.position);
+
+  composer.render();
+}
+
+animate();
+</script>
+</body>
+</html>
